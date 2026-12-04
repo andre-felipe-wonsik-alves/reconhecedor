@@ -3,6 +3,7 @@ from re import split
 import numpy as np
 import kagglehub
 import os
+from pathlib import Path
 
 
 def main():
@@ -17,42 +18,66 @@ def main():
 
     extrair_caracteristicas(path)
 
-    # tr = np.loadtxt('treino.txt')
-    # ts = np.loadtxt('teste.txt')
-    # vl = np.loadtxt('validacao.txt')
+    tr = np.loadtxt("data/train.txt")
+    ts = np.loadtxt("data/test.txt")
+    vl = np.loadtxt("data/val.txt")
 
-    # y_test  = ts[:, -1]
-    # y_train = tr[:, -1]
-    # X_train = tr[:, 1 : -1]
-    # X_test  = ts[:, 1 : -1]
+    y_test = ts[:, -1]
+    y_train = tr[:, -1]
+    X_train = tr[:, 1:-1]
+    X_test = ts[:, 1:-1]
+
+    # usar classificadores
+
+    # RF
+
+    # KNN
+
+    # DT
+
+    # SVM
 
 
 def extrair_caracteristicas(directory):
+    limpar_arquivos()
+
     for root, _, files in os.walk(directory):
         split_root = root.split("/")
 
         conjunto = nome_conjunto(split_root[-2])
-        if conjunto == "":
-            continue
 
         label = definir_label(split_root[-1])
-        if label == "":
+
+        if conjunto == "" or label == "":
             continue
 
         for file in files:
-            print(f"{conjunto}: {file} -> {label}")
+            # print(f"{conjunto}: {file} -> {label}")
+
             # processar imagem
+            data = processar_imagem(file)
+
+            escrever_arquivo(f"{conjunto}.txt", data, label)
 
 
 def processar_imagem(imagem):
-    pass
+    return [1]
 
 
-def escrever_arquivo(path, data, label):
-    with open(path, "w", encoding="utf-8") as f:
-        for attr in data:
-            formatted_attrs = " ".join(map(str, attr))
-            f.write(f"{formatted_attrs} {label}\n")
+def escrever_arquivo(filename, data, label):
+    path = Path("./data")
+    path.mkdir(parents=True, exist_ok=True)
+    path = f"{path}/{filename}"
+    with open(path, "a", encoding="utf-8") as f:
+        formatted_attrs = " ".join(map(str, data))
+        f.write(f"{formatted_attrs} {label}\n")
+
+
+def limpar_arquivos():
+    files = ["train", "test", "val"]
+    for file in files:
+        with open(f"data/{file}.txt", "w", encoding="utf-8") as f:
+            f.write("")
 
 
 def definir_label(val):
