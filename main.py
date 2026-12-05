@@ -45,27 +45,44 @@ def main():
     X_test = ts[:, 1:-1]
     X_val = vl[:, 1:-1]
 
-    scaler = StandardScaler()
+    # scaler = StandardScaler()
 
-    X_train = scaler.fit_transform(X_train)
-    X_test = scaler.transform(X_test)
-    X_val = scaler.transform(X_val)
+    # X_train = scaler.fit_transform(X_train)
+    # X_test = scaler.transform(X_test)
+    # X_val = scaler.transform(X_val)
 
-    # usar classificadores
     modelos = {
         "RANDOM FOREST": {
-            "func": lambda: RandomForestClassifier(n_estimators=100),
-            "hiper": {},
+            "step": "rf",
+            "func": lambda: RandomForestClassifier(),
+            "hiper": {
+                "rf__n_estimators": [50, 100],
+                "rf__criterion": ["gini", "entropy"],
+                "rf__max_depth": [None, 10, 20, 30],
+                "rf__max_features": ["sqrt", "log2"],
+            },
         },
         "SVM": {
-            "func": lambda: SVC(kernel="rbf", C=10, gamma="scale", random_state=42),
-            "hiper": {},
+            "step": "svm",
+            "func": lambda: SVC(),
+            "hiper": {
+                "svm__C": [1.0],
+                "svm__kernel": ["rbf", "linear", "poly"],
+                "svm__gamma": ["scale", "auto"],
+            },
         },
         "DECISION TREE": {
+            "step": "dt",
             "func": lambda: DecisionTreeClassifier(random_state=42),
-            "hiper": {},
+            "hiper": {
+                "dt__criterion": ["gini", "entropy"],
+                "dt__max_depth": [None, 5, 10, 15, 20, 30],
+                "dt__max_features": [None, "sqrt", "log2"],
+                "dt__ccp_alpha": [0.0, 0.001, 0.005, 0.01, 0.02, 0.05],
+            },
         },
         "KNN": {
+            "step": "knn",
             "func": lambda: KNeighborsClassifier(),
             "hiper": {
                 "knn__n_neighbors": [1, 3, 5, 7, 9, 11, 15, 20, 25, 30, 50],
@@ -82,8 +99,8 @@ def main():
 
         pipeline = Pipeline(
             [
-                ("scaler", scaler),
-                ("knn", estimator),
+                ("scaler", StandardScaler()),
+                (modelo["step"], estimator),
             ]
         )
 
