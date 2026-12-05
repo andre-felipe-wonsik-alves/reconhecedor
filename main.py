@@ -58,7 +58,7 @@ def main():
             "hiper": {
                 "rf__n_estimators": [50, 100],
                 "rf__criterion": ["gini", "entropy"],
-                "rf__max_depth": [None, 10, 20, 30],
+                "rf__max_depth": [None, 10, 20],
                 "rf__max_features": ["sqrt", "log2"],
             },
         },
@@ -67,7 +67,7 @@ def main():
             "func": lambda: SVC(),
             "hiper": {
                 "svm__C": [1.0],
-                "svm__kernel": ["rbf", "linear", "poly"],
+                "svm__kernel": ["rbf"],
                 "svm__gamma": ["scale", "auto"],
             },
         },
@@ -77,16 +77,15 @@ def main():
             "hiper": {
                 "dt__criterion": ["gini", "entropy"],
                 "dt__max_depth": [None, 5, 10, 15, 20, 30],
-                "dt__max_features": [None, "sqrt", "log2"],
-                "dt__ccp_alpha": [0.0, 0.001, 0.005, 0.01, 0.02, 0.05],
+                "dt__ccp_alpha": [0.0, 0.005, 0.02],
             },
         },
         "KNN": {
             "step": "knn",
             "func": lambda: KNeighborsClassifier(),
             "hiper": {
-                "knn__n_neighbors": [1, 3, 5, 7, 9, 11, 15, 20, 25, 30, 50],
-                "knn__metric": ["euclidean", "manhattan", "minkowski", "chebyshev"],
+                "knn__n_neighbors": [1, 3, 5, 11, 21, 35, 51],
+                "knn__metric": ["euclidean", "manhattan"],
             },
         },
     }
