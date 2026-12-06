@@ -10,13 +10,11 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.svm import SVC
-from sklearn.metrics import classification_report
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
 from sklearn.model_selection import GridSearchCV
 from sklearn.metrics import (
     accuracy_score,
-    classification_report,
     confusion_matrix,
     f1_score,
 )
@@ -41,15 +39,9 @@ def main():
     y_test = ts[:, -1]
     y_train = tr[:, -1]
     y_val = vl[:, -1]
-    X_train = tr[:, 1:-1]
-    X_test = ts[:, 1:-1]
-    X_val = vl[:, 1:-1]
-
-    # scaler = StandardScaler()
-
-    # X_train = scaler.fit_transform(X_train)
-    # X_test = scaler.transform(X_test)
-    # X_val = scaler.transform(X_val)
+    X_train = tr[:, :-1]
+    X_test = ts[:, :-1]
+    X_val = vl[:, :-1]
 
     modelos = {
         "RANDOM FOREST": {
@@ -123,6 +115,120 @@ def main():
         print(" -- Resultados validação: ")
         y_pred = best_model.predict(X_val)
         print_resultados(y_val, y_pred)
+
+    modelos_estaticos = criar_conjunto_de_20_classificadores()
+    print("\n ---- COMBINAÇÃO ESTÁTICA DE 20 CLASSIFICADORES")
+
+    previsoes_teste = []
+    previsoes_validacao = []
+
+    for numero, modelo in enumerate(modelos_estaticos, start=1):
+        modelo.fit(X_train, y_train)
+        previsoes_teste.append(modelo.predict(X_test))
+        previsoes_validacao.append(modelo.predict(X_val))
+        print(f"Treinado modelo {numero:02d}/{len(modelos_estaticos):02d}")
+
+    y_pred_teste = votacao_majoritaria(previsoes_teste)
+    y_pred_validacao = votacao_majoritaria(previsoes_validacao)
+
+    print("\n -- Resultado combinado - teste:")
+    print_resultados(y_test, y_pred_teste)
+
+    print("\n -- Resultado combinado - validação:")
+    print_resultados(y_val, y_pred_validacao)
+
+
+def criar_conjunto_de_20_classificadores():
+    classificadores = []
+
+    for neighbors in (1, 3, 5, 7, 11):
+        classificadores.append(
+            Pipeline([
+                ("scaler", StandardScaler()),
+                ("knn", KNeighborsClassifier(
+                    n_neighbors=neighbors,
+                    metric="euclidean",
+                )),
+            ])
+        )
+
+    dt_configuracoes = (
+        ("gini", None),
+        ("gini", 5),
+        ("gini", 10),
+        ("entropy", None),
+        ("entropy", 10),
+    )
+    for criterio, profundidade in dt_configuracoes:
+        classificadores.append(
+            Pipeline([
+                ("scaler", StandardScaler()),
+                ("dt", DecisionTreeClassifier(
+                    criterion=criterio,
+                    max_depth=profundidade,
+                    random_state=42,
+                )),
+            ])
+        )
+
+    svm_configuracoes = (
+        (0.1, "scale"),
+        (1.0, "scale"),
+        (1.0, "auto"),
+        (10.0, "scale"),
+        (10.0, "auto"),
+    )
+    for c, gamma in svm_configuracoes:
+        classificadores.append(
+            Pipeline([
+                ("scaler", StandardScaler()),
+                ("svm", SVC(
+                    C=c,
+                    gamma=gamma,
+                    kernel="rbf",
+                )),
+            ])
+        )
+
+    rf_configuracoes = (
+        (50, "gini"),
+        (50, "entropy"),
+        (100, "gini"),
+        (100, "entropy"),
+        (200, "entropy"),
+    )
+    for n_estimators, criterio in rf_configuracoes:
+        classificadores.append(
+            Pipeline([
+                ("scaler", StandardScaler()),
+                ("rf", RandomForestClassifier(
+                    n_estimators=n_estimators,
+                    criterion=criterio,
+                    max_features="sqrt",
+                    random_state=42,
+                    n_jobs=-1,
+                )),
+            ])
+        )
+
+    if len(classificadores) != 20:
+        raise RuntimeError(
+            f"O conjunto estático deve ter 20 classificadores, "
+            f"mas possui {len(classificadores)}."
+        )
+
+    return classificadores
+
+
+def votacao_majoritaria(previsoes):
+    previsoes = np.asarray(previsoes)
+    votos_finais = np.empty(previsoes.shape[1], dtype=np.asarray(previsoes).dtype)
+
+    for indice in range(previsoes.shape[1]):
+        valores, contagens = np.unique(previsoes[:, indice], return_counts=True)
+        votos_finais[indice] = valores[np.argmax(contagens)]
+
+    return votos_finais
 
 
 def print_resultados(y, y_pred):
@@ -200,6 +306,8 @@ def escrever_arquivo(filename, data, label):
 
 
 def limpar_arquivos():
+    Path("./data").mkdir(parents=True, exist_ok=True)
+
     files = ["train", "test", "val"]
     for file in files:
         with open(f"data/{file}.txt", "w", encoding="utf-8") as f:
